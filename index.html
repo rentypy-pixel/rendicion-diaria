@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rendición Diaria — Hotel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --card: #1c2128;
+      --border: #30363d;
+      --border-hover: #484f58;
+      --gold: #c9a227;
+      --gold-light: #e8c547;
+      --gold-dim: rgba(201,162,39,0.25);
+      --gold-text: #f0d060;
+      --text-primary: #e6edf3;
+      --text-secondary: #8b949e;
+      --text-muted: #6e7681;
+      --green: #3fb950;
+      --green-dim: rgba(63,185,80,0.15);
+      --red: #f85149;
+      --red-dim: rgba(248,81,73,0.15);
+      --blue: #79c0ff;
+      --radius: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text-primary); min-height: 100vh; }
+
+    /* ===== HEADER ===== */
+    .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 2rem; position: sticky; top: 0; z-index: 100; }
+    .header-inner { max-width: 1280px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 60px; }
+    .logo { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--gold); letter-spacing: 0.3px; display: flex; align-items: center; gap: 10px; }
+    .logo-icon { width: 32px; height: 32px; background: var(--gold-dim); border: 1px solid var(--gold-dim); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .logo-sub { color: var(--text-muted); font-size: 11px; font-family: 'DM Sans', sans-serif; font-weight: 400; margin-top: 2px; letter-spacing: 0.5px; text-transform: uppercase; }
+    nav { display: flex; }
+    .nav-btn { background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-secondary); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; padding: 0 18px; height: 60px; cursor: pointer; transition: all 0.2s; letter-spacing: 0.2px; }
+    .nav-btn:hover { color: var(--text-primary); }
+    .nav-btn.active { color: var(--gold-text); border-bottom-color: var(--gold); }
+
+    /* ===== LAYOUT ===== */
+    .main { max-width: 1280px; margin: 0 auto; padding: 2rem; }
+    .tab { display: none; }
+    .tab.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ===== PAGE HEADER ===== */
+    .page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+    .date-display { font-family: 'Playfair Display', serif; font-size: 26px; color: var(--gold-text); line-height: 1.2; }
+    .page-subtitle { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+    .section-title { font-family: 'Playfair Display', serif; font-size: 24px; color: var(--text-primary); }
+    .section-subtitle { color: var(--text-secondary); font-size: 13px; margin-top: 4px; margin-bottom: 2rem; }
+
+    /* ===== CARDS ===== */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; }
+    .card-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--gold); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 8px; }
+    .card-title::before { content: ''; display: inline-block; width: 3px; height: 12px; background: var(--gold); border-radius: 2px; flex-shrink: 0; }
+
+    /* ===== FORM ===== */
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group label { font-size: 11px; color: var(--text-secondary); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+    .form-group input, .form-group select, .form-group textarea {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      color: var(--text-primary); font-family: 'DM Sans', sans-serif; font-size: 14px;
+      padding: 10px 12px; transition: border-color 0.15s; width: 100%;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--gold); }
+    .form-group input::placeholder { color: var(--text-muted); }
+    .form-group input[readonly] { cursor: default; color: var(--gold); background: rgba(201,162,39,0.06); border-color: var(--gold-dim); }
+    select option { background: #1c2128; color: var(--text-primary); }
+
+    /* ===== LINK PAGO PANEL ===== */
+    .link-panel { margin-top: 1.25rem; padding: 1.25rem; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); }
+    .link-panel-title { font-size: 11px; color: var(--gold); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem; }
+
+    /* ===== TOTAL ROW ===== */
+    .total-row { display: flex; align-items: center; justify-content: space-between; background: rgba(201,162,39,0.06); border: 1px solid var(--gold-dim); border-radius: var(--radius); padding: 12px 16px; margin-top: 1.25rem; }
+    .total-row .t-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-secondary); }
+    .total-row .t-amount { font-size: 22px; font-weight: 700; color: var(--gold-text); font-family: 'Playfair Display', serif; }
+    .total-row .t-amount.red { color: var(--red); }
+
+    /* ===== EXPENSE TABLE ===== */
+    .expense-table { width: 100%; border-collapse: collapse; }
+    .expense-table th { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    .expense-table td { padding: 6px 10px; border-bottom: 1px solid rgba(48,54,61,0.5); vertical-align: middle; }
+    .expense-table tr:last-child td { border-bottom: none; }
+    .expense-table input, .expense-table select { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text-primary); font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 7px 10px; width: 100%; transition: border-color 0.15s; }
+    .expense-table input:focus, .expense-table select:focus { outline: none; border-color: var(--gold); }
+
+    /* ===== BUTTONS ===== */
+    .btn { border: none; border-radius: var(--radius); cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; padding: 10px 20px; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--gold); color: #0d1117; }
+    .btn-primary:hover { background: var(--gold-light); }
+    .btn-secondary { background: var(--surface); border: 1px solid var(--border); color: var(--text-primary); }
+    .btn-secondary:hover { border-color: var(--border-hover); background: var(--card); }
+    .btn-ghost { background: none; border: 1px solid var(--border); color: var(--text-secondary); }
+    .btn-ghost:hover { border-color: var(--border-hover); color: var(--text-primary); }
+    .btn-danger { background: none; border: 1px solid var(--border); color: var(--text-muted); padding: 6px 10px; font-size: 12px; border-radius: 6px; }
+    .btn-danger:hover { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+    .btn-sm { padding: 7px 14px; font-size: 12px; }
+    .action-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 0.5rem; flex-wrap: wrap; }
+
+    /* ===== METRIC CARDS ===== */
+    .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+    .metric { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+    .metric-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); margin-bottom: 6px; }
+    .metric-value { font-size: 17px; font-weight: 600; color: var(--gold-text); }
+    .metric-value.green { color: var(--green); }
+    .metric-value.red { color: var(--red); }
+    .metric-value.blue { color: var(--blue); }
+
+    /* ===== CHARTS ===== */
+    .charts-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+    .chart-wrap { position: relative; height: 260px; }
+    @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+
+    /* ===== MONTHLY TABLE ===== */
+    .month-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .month-table th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .month-table th:first-child { text-align: left; }
+    .month-table td { padding: 7px 10px; border-bottom: 1px solid rgba(48,54,61,0.4); text-align: right; white-space: nowrap; }
+    .month-table td:first-child { text-align: left; color: var(--text-secondary); }
+    .month-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .month-table tfoot td { font-weight: 600; color: var(--gold-text); border-top: 1px solid var(--gold-dim); border-bottom: none; padding-top: 10px; }
+
+    /* ===== PROGRESS ===== */
+    .progress-bar { background: var(--surface); border-radius: 100px; height: 10px; overflow: hidden; margin: 8px 0; }
+    .progress-fill { height: 100%; border-radius: 100px; transition: width 0.6s cubic-bezier(.4,0,.2,1); }
+
+    /* ===== GOALS ===== */
+    .goals-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.5rem; }
+    .goal-stat-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+    .goal-stat-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .goal-stat-value { font-size: 15px; font-weight: 600; }
+
+    /* ===== TOAST ===== */
+    .toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 20px; font-size: 13px; color: var(--text-primary); opacity: 0; transform: translateY(8px); transition: all 0.25s; z-index: 9999; pointer-events: none; max-width: 320px; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { border-color: rgba(63,185,80,0.4); }
+    .toast.error { border-color: rgba(248,81,73,0.4); }
+
+    /* ===== STATUS ===== */
+    .st-dep { color: var(--green); font-size: 13px; }
+    .st-pend { color: var(--red); font-size: 13px; }
+    .st-na { color: var(--text-muted); font-size: 13px; }
+
+    /* ===== MISC ===== */
+    .empty-state { text-align: center; padding: 3rem; color: var(--text-muted); }
+    .empty-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.4; }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+    .scroll-x { overflow-x: auto; }
+    .text-gold { color: var(--gold-text); }
+    .text-green { color: var(--green); }
+    .text-red { color: var(--red); }
+    .text-blue { color: var(--blue); }
+    .fw6 { font-weight: 600; }
+
+    @media (max-width: 768px) {
+      .main { padding: 1rem; }
+      .header { padding: 0 1rem; }
+      .nav-btn { padding: 0 10px; font-size: 12px; }
+      .form-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 480px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .metric-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* ===== LOGIN SCREEN ===== */
+    #login-screen {
+      position: fixed; inset: 0; z-index: 9000;
+      background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      padding: 1rem;
+    }
+    #login-screen.hidden { display: none; }
+    .login-box {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius-xl); padding: 2.5rem 2rem;
+      width: 100%; max-width: 380px;
+      box-shadow: 0 0 60px rgba(0,0,0,0.6);
+    }
+    .login-logo {
+      text-align: center; margin-bottom: 2rem;
+    }
+    .login-logo-icon {
+      font-size: 40px; display: block; margin-bottom: 12px;
+    }
+    .login-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px; color: var(--gold-text);
+      margin-bottom: 4px;
+    }
+    .login-sub { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; }
+    .login-field { margin-bottom: 1rem; }
+    .login-field label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-secondary); margin-bottom: 6px; }
+    .login-field input {
+      width: 100%; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--text-primary);
+      font-family: 'DM Sans', sans-serif; font-size: 15px;
+      padding: 12px 14px; transition: border-color 0.15s;
+    }
+    .login-field input:focus { outline: none; border-color: var(--gold); }
+    .login-field input.error { border-color: var(--red); }
+    .login-error { background: var(--red-dim); border: 1px solid rgba(248,81,73,0.3); border-radius: var(--radius); padding: 10px 14px; font-size: 13px; color: var(--red); margin-bottom: 1rem; display: none; }
+    .login-error.show { display: block; }
+    .btn-login { width: 100%; padding: 13px; font-size: 15px; font-weight: 600; border-radius: var(--radius); background: var(--gold); color: #0d1117; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: background 0.15s; margin-top: 0.5rem; }
+    .btn-login:hover { background: var(--gold-light); }
+    .login-footer { text-align: center; margin-top: 1.25rem; font-size: 11px; color: var(--text-muted); }
+
+    /* ===== CHANGE PASSWORD MODAL ===== */
+    #pwd-modal-bg {
+      position: fixed; inset: 0; z-index: 8000;
+      background: rgba(0,0,0,0.7);
+      display: flex; align-items: center; justify-content: center; padding: 1rem;
+    }
+    #pwd-modal-bg.hidden { display: none; }
+    .pwd-modal {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius-xl); padding: 2rem;
+      width: 100%; max-width: 360px;
+    }
+    .pwd-modal-title { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--gold-text); margin-bottom: 1.5rem; }
+
+    /* ===== LOGOUT BUTTON ===== */
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-logout { background: none; border: 1px solid var(--border); color: var(--text-muted); font-family: 'DM Sans', sans-serif; font-size: 12px; padding: 6px 12px; border-radius: var(--radius); cursor: pointer; transition: all 0.15s; }
+    .btn-logout:hover { border-color: var(--red); color: var(--red); }
+    .btn-pwd { background: none; border: 1px solid var(--border); color: var(--text-muted); font-family: 'DM Sans', sans-serif; font-size: 12px; padding: 6px 12px; border-radius: var(--radius); cursor: pointer; transition: all 0.15s; }
+    .btn-pwd:hover { border-color: var(--gold-dim); color: var(--gold); }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">🏨</div>
+      <div>
+        Rendición Diaria
+        <div class="logo-sub">Sistema de Gestión Hotelera</div>
+      </div>
+    </div>
+    <nav>
+      <button class="nav-btn active" onclick="switchTab('daily', this)">Rendición Diaria</button>
+      <button class="nav-btn" onclick="switchTab('monthly', this)">Resumen Mensual</button>
+      <button class="nav-btn" onclick="switchTab('goals', this)">Metas</button>
+    </nav>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- ========== TAB RENDICIÓN DIARIA ========== -->
+  <div id="tab-daily" class="tab active">
+
+    <div class="page-header">
+      <div>
+        <div class="date-display" id="date-display">—</div>
+        <div class="page-subtitle">Registro de la jornada</div>
+      </div>
+      <div class="form-group" style="min-width:200px;">
+        <label>Fecha</label>
+        <input type="date" id="date-input" onchange="loadDay()">
+      </div>
+    </div>
+
+    <!-- INGRESOS -->
+    <div class="card">
+      <div class="card-title">Ingresos</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Tarjeta de Crédito (Gs)</label>
+          <input type="number" id="ing-credito" placeholder="0" min="0" oninput="calcTotal()">
+        </div>
+        <div class="form-group">
+          <label>Tarjeta de Débito (Gs)</label>
+          <input type="number" id="ing-debito" placeholder="0" min="0" oninput="calcTotal()">
+        </div>
+        <div class="form-group">
+          <label>Efectivo (Gs)</label>
+          <input type="number" id="ing-efectivo" placeholder="0" min="0" oninput="calcTotal()">
+        </div>
+        <div class="form-group">
+          <label>Transferencia (Gs)</label>
+          <input type="number" id="ing-transferencia" placeholder="0" min="0" oninput="calcTotal()">
+        </div>
+      </div>
+
+      <div class="link-panel">
+        <div class="link-panel-title">🔗 Link de Pago / Moneda Extranjera</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Moneda</label>
+            <select id="link-moneda" onchange="calcTotal()">
+              <option value="USD">🇺🇸 USD — Dólar</option>
+              <option value="BRL">🇧🇷 BRL — Real</option>
+              <option value="ARS">🇦🇷 ARS — Peso Arg.</option>
+              <option value="EUR">🇪🇺 EUR — Euro</option>
+              <option value="GS">🇵🇾 GS — Guaraníes</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Monto en Moneda Extranjera</label>
+            <input type="number" id="link-monto-ext" placeholder="0.00" min="0" step="0.01" oninput="calcTotal()">
+          </div>
+          <div class="form-group">
+            <label>Tipo de Cambio (Gs por unidad)</label>
+            <input type="number" id="link-cambio" placeholder="ej: 7500" min="0" oninput="calcTotal()">
+          </div>
+          <div class="form-group">
+            <label>Equivalente en Gs (calculado)</label>
+            <input type="number" id="link-gs" readonly placeholder="0">
+          </div>
+        </div>
+      </div>
+
+      <div class="total-row">
+        <span class="t-label">Total Ingresos del Día</span>
+        <span class="t-amount" id="total-ingresos">Gs. 0</span>
+      </div>
+    </div>
+
+    <!-- CAJA EFECTIVO -->
+    <div class="card">
+      <div class="card-title">Estado de Caja — Efectivo</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Status del Depósito</label>
+          <select id="status-deposito">
+            <option value="pendiente">⏳ Pendiente de depósito</option>
+            <option value="depositado">✅ Depositado</option>
+            <option value="no-aplica">— No aplica / Sin efectivo</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Monto Depositado (Gs)</label>
+          <input type="number" id="monto-depositado" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label>Banco / Cuenta</label>
+          <input type="text" id="banco-cuenta" placeholder="Ej: Continental Cta. Cte.">
+        </div>
+      </div>
+    </div>
+
+    <!-- OCUPACIÓN -->
+    <div class="card">
+      <div class="card-title">Ocupación del Hotel</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Habitaciones Ocupadas</label>
+          <input type="number" id="hab-ocupadas" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label>Total de Personas en Hotel</label>
+          <input type="number" id="total-personas" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label>Personas que Desayunaron</label>
+          <input type="number" id="desayunos" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label>Check-in del Día</label>
+          <input type="number" id="checkins" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label>Check-out del Día</label>
+          <input type="number" id="checkouts" placeholder="0" min="0">
+        </div>
+      </div>
+    </div>
+
+    <!-- EGRESOS -->
+    <div class="card">
+      <div class="card-title">Egresos del Día</div>
+      <div class="scroll-x">
+        <table class="expense-table">
+          <thead>
+            <tr>
+              <th style="width:22%">Categoría</th>
+              <th style="width:38%">Descripción</th>
+              <th style="width:25%">Monto (Gs)</th>
+              <th style="width:15%"></th>
+            </tr>
+          </thead>
+          <tbody id="expense-body"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <button class="btn btn-ghost btn-sm" onclick="addExpense()">＋ Agregar egreso</button>
+        <div class="total-row" style="margin:0; padding:10px 14px;">
+          <span class="t-label">Total Egresos</span>
+          <span class="t-amount red" id="total-egresos">Gs. 0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- NOTAS -->
+    <div class="card">
+      <div class="card-title">Observaciones</div>
+      <div class="form-group">
+        <textarea id="notas" rows="3" placeholder="Notas del día, incidencias, observaciones importantes..." style="resize:vertical;"></textarea>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <button class="btn btn-ghost" onclick="clearForm()">↺ Limpiar</button>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-secondary" onclick="loadPrevDay()">← Día anterior</button>
+        <button class="btn btn-secondary" onclick="loadNextDay()">Día siguiente →</button>
+        <button class="btn btn-primary" onclick="saveDay()">💾 Guardar Rendición</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== TAB RESUMEN MENSUAL ========== -->
+  <div id="tab-monthly" class="tab">
+    <div class="page-header">
+      <div>
+        <div class="section-title">Resumen Mensual</div>
+        <div class="section-subtitle">Consolidado de ingresos, egresos y ocupación</div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+        <div class="form-group">
+          <label>Mes</label>
+          <select id="month-select" onchange="loadMonthly()">
+            <option value="0">Enero</option><option value="1">Febrero</option>
+            <option value="2">Marzo</option><option value="3">Abril</option>
+            <option value="4">Mayo</option><option value="5">Junio</option>
+            <option value="6">Julio</option><option value="7">Agosto</option>
+            <option value="8">Septiembre</option><option value="9">Octubre</option>
+            <option value="10">Noviembre</option><option value="11">Diciembre</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Año</label>
+          <input type="number" id="year-select" value="2025" min="2020" max="2099" onchange="loadMonthly()" style="width:88px;">
+        </div>
+        <button class="btn btn-primary" onclick="exportImage()">📥 Exportar imagen</button>
+      </div>
+    </div>
+    <div id="monthly-content">
+      <div class="empty-state"><div class="empty-icon">📊</div><div>Seleccione un mes para ver el resumen</div></div>
+    </div>
+  </div>
+
+  <!-- ========== TAB METAS ========== -->
+  <div id="tab-goals" class="tab">
+    <div class="section-title">Metas Mensuales</div>
+    <div class="section-subtitle">Configuración y seguimiento de objetivos de ingresos</div>
+
+    <div class="card">
+      <div class="card-title">Nueva Meta</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Mes</label>
+          <select id="goal-month">
+            <option value="0">Enero</option><option value="1">Febrero</option>
+            <option value="2">Marzo</option><option value="3">Abril</option>
+            <option value="4">Mayo</option><option value="5">Junio</option>
+            <option value="6">Julio</option><option value="7">Agosto</option>
+            <option value="8">Septiembre</option><option value="9">Octubre</option>
+            <option value="10">Noviembre</option><option value="11">Diciembre</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Año</label>
+          <input type="number" id="goal-year" value="2025" min="2020" max="2099" style="width:88px;">
+        </div>
+        <div class="form-group">
+          <label>Meta de Ingresos (Gs)</label>
+          <input type="number" id="goal-amount" placeholder="0" min="0">
+        </div>
+      </div>
+      <div style="margin-top:1rem;">
+        <button class="btn btn-primary" onclick="saveGoal()">🎯 Guardar Meta</button>
+      </div>
+    </div>
+
+    <div id="goals-content">
+      <div class="empty-state"><div class="empty-icon">🎯</div><div>Configure una meta para ver el seguimiento</div></div>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== STORAGE ====================
+const KEY = 'hotel_rend_v2';
+const GKEY = 'hotel_goals_v2';
+const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const WD = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+
+const getData = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+const saveData = d => localStorage.setItem(KEY, JSON.stringify(d));
+const getGoals = () => { try { return JSON.parse(localStorage.getItem(GKEY)) || {}; } catch { return {}; } };
+const saveGoals = g => localStorage.setItem(GKEY, JSON.stringify(g));
+
+// ==================== HELPERS ====================
+const gs = n => 'Gs. ' + (isNaN(n) || !n ? '0' : Math.round(n).toLocaleString('es-PY'));
+const num = n => (isNaN(n) || !n ? '0' : Math.round(n).toLocaleString('es-PY'));
+const v = id => document.getElementById(id);
+const val = id => parseFloat(v(id)?.value) || 0;
+const ival = id => parseInt(v(id)?.value) || 0;
+const sval = id => v(id)?.value || '';
+
+function toast(msg, type = 'success') {
+  const t = v('toast');
+  t.textContent = (type === 'success' ? '✅ ' : '❌ ') + msg;
+  t.className = `toast ${type} show`;
+  clearTimeout(t._t);
+  t._t = setTimeout(() => { t.className = 'toast'; }, 3000);
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  v('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'monthly') initMonthly();
+  if (name === 'goals') { initGoals(); renderGoals(); }
+}
+
+// ==================== DAILY ====================
+function initDaily() {
+  const today = new Date();
+  const ds = today.toISOString().split('T')[0];
+  v('date-input').value = ds;
+  updateDateLabel(ds);
+  loadDay();
+}
+
+function updateDateLabel(ds) {
+  const [y, m, d] = ds.split('-');
+  const dt = new Date(+y, +m - 1, +d);
+  v('date-display').textContent = WD[dt.getDay()] + ', ' + +d + ' de ' + MONTHS[+m - 1] + ' ' + y;
+}
+
+function loadDay() {
+  const ds = sval('date-input');
+  if (!ds) return;
+  updateDateLabel(ds);
+  const day = getData()[ds] || {};
+  const set = (id, val) => { if (v(id)) v(id).value = val || ''; };
+  set('ing-credito', day.credito);
+  set('ing-debito', day.debito);
+  set('ing-efectivo', day.efectivo);
+  set('ing-transferencia', day.transferencia);
+  set('link-moneda', day.link_moneda || 'USD');
+  set('link-monto-ext', day.link_monto_ext);
+  set('link-cambio', day.link_cambio);
+  set('link-gs', day.link_gs);
+  if (day.status_deposito) v('status-deposito').value = day.status_deposito;
+  set('monto-depositado', day.monto_depositado);
+  set('banco-cuenta', day.banco_cuenta);
+  set('hab-ocupadas', day.hab_ocupadas);
+  set('total-personas', day.total_personas);
+  set('desayunos', day.desayunos);
+  set('checkins', day.checkins);
+  set('checkouts', day.checkouts);
+  set('notas', day.notas);
+  renderExpenses(day.egresos || []);
+  calcTotal();
+}
+
+function calcTotal() {
+  const credito = val('ing-credito');
+  const debito = val('ing-debito');
+  const efectivo = val('ing-efectivo');
+  const transferencia = val('ing-transferencia');
+  const montoExt = val('link-monto-ext');
+  const cambio = val('link-cambio');
+  const moneda = sval('link-moneda');
+  const linkGs = moneda === 'GS' ? montoExt : montoExt * cambio;
+  if (v('link-gs')) v('link-gs').value = linkGs > 0 ? Math.round(linkGs) : '';
+  const total = credito + debito + efectivo + transferencia + linkGs;
+  v('total-ingresos').textContent = gs(total);
+}
+
+function renderExpenses(arr) {
+  v('expense-body').innerHTML = '';
+  if (!arr.length) { addExpenseRow({}); return; }
+  arr.forEach(e => addExpenseRow(e));
+  calcExpenses();
+}
+
+const EXP_CATS = ['Operativo','Mantenimiento','Personal','Insumos','Servicios','Impuestos','Limpieza','Alimentos','Otros'];
+
+function addExpense() { addExpenseRow({}); }
+
+function addExpenseRow(d = {}) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td>
+      <select class="exp-cat">
+        ${EXP_CATS.map(c => `<option value="${c}" ${d.categoria===c?'selected':''}>${c}</option>`).join('')}
+      </select>
+    </td>
+    <td><input type="text" class="exp-desc" placeholder="Descripción del gasto..." value="${d.descripcion || ''}"></td>
+    <td><input type="number" class="exp-monto" placeholder="0" min="0" value="${d.monto || ''}" oninput="calcExpenses()"></td>
+    <td><button class="btn btn-danger" onclick="this.closest('tr').remove();calcExpenses()">✕</button></td>
+  `;
+  v('expense-body').appendChild(tr);
+  calcExpenses();
+}
+
+function collectExpenses() {
+  return [...document.querySelectorAll('#expense-body tr')].map(tr => ({
+    categoria: tr.querySelector('.exp-cat')?.value || 'Otros',
+    descripcion: tr.querySelector('.exp-desc')?.value || '',
+    monto: parseFloat(tr.querySelector('.exp-monto')?.value) || 0
+  })).filter(e => e.descripcion || e.monto > 0);
+}
+
+function calcExpenses() {
+  const total = collectExpenses().reduce((s, e) => s + e.monto, 0);
+  v('total-egresos').textContent = gs(total);
+}
+
+function buildDayObj() {
+  const montoExt = val('link-monto-ext');
+  const cambio = val('link-cambio');
+  const moneda = sval('link-moneda');
+  const linkGs = moneda === 'GS' ? montoExt : montoExt * cambio;
+  const credito = val('ing-credito'), debito = val('ing-debito');
+  const efectivo = val('ing-efectivo'), transferencia = val('ing-transferencia');
+  const egresos = collectExpenses();
+  return {
+    credito, debito, efectivo, transferencia,
+    link_moneda: moneda, link_monto_ext: montoExt, link_cambio: cambio, link_gs: linkGs,
+    total_ingresos: credito + debito + efectivo + transferencia + linkGs,
+    status_deposito: sval('status-deposito'), monto_depositado: val('monto-depositado'), banco_cuenta: sval('banco-cuenta'),
+    hab_ocupadas: ival('hab-ocupadas'), total_personas: ival('total-personas'), desayunos: ival('desayunos'),
+    checkins: ival('checkins'), checkouts: ival('checkouts'),
+    notas: sval('notas'), egresos,
+    total_egresos: egresos.reduce((s, e) => s + e.monto, 0),
+    saved_at: new Date().toISOString()
+  };
+}
+
+function saveDay() {
+  const ds = sval('date-input');
+  if (!ds) { toast('Seleccione una fecha', 'error'); return; }
+  const data = getData();
+  data[ds] = buildDayObj();
+  saveData(data);
+  toast('Rendición guardada correctamente');
+}
+
+function clearForm() {
+  if (!confirm('¿Limpiar todos los campos?')) return;
+  ['ing-credito','ing-debito','ing-efectivo','ing-transferencia','link-monto-ext','link-cambio',
+   'link-gs','monto-depositado','banco-cuenta','hab-ocupadas','total-personas','desayunos',
+   'checkins','checkouts','notas'].forEach(id => { if (v(id)) v(id).value = ''; });
+  v('expense-body').innerHTML = '';
+  addExpense();
+  calcTotal();
+}
+
+function shiftDay(delta) {
+  const ds = sval('date-input');
+  if (!ds) return;
+  const d = new Date(ds + 'T12:00:00');
+  d.setDate(d.getDate() + delta);
+  v('date-input').value = d.toISOString().split('T')[0];
+  loadDay();
+}
+const loadPrevDay = () => shiftDay(-1);
+const loadNextDay = () => shiftDay(1);
+
+// ==================== MONTHLY ====================
+let barChart = null, pieChart = null, egresoChart = null;
+
+function initMonthly() {
+  const now = new Date();
+  v('month-select').value = now.getMonth();
+  v('year-select').value = now.getFullYear();
+  loadMonthly();
+}
+
+function getMonthData(year, month) {
+  const data = getData();
+  const days = [];
+  const n = new Date(year, month + 1, 0).getDate();
+  for (let d = 1; d <= n; d++) {
+    const ds = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    if (data[ds]) days.push({ date: ds, day: d, ...data[ds] });
+  }
+  return days;
+}
+
+function loadMonthly() {
+  const month = parseInt(v('month-select')?.value ?? 0);
+  const year = parseInt(v('year-select')?.value ?? 2025);
+  const days = getMonthData(year, month);
+
+  if (!days.length) {
+    v('monthly-content').innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div>Sin datos para ${MONTHS[month]} ${year}</div></div>`;
+    return;
+  }
+
+  const sum = (k) => days.reduce((s, d) => s + (d[k] || 0), 0);
+  const totals = {
+    credito: sum('credito'), debito: sum('debito'), efectivo: sum('efectivo'),
+    transferencia: sum('transferencia'), link_gs: sum('link_gs'),
+    total_ingresos: sum('total_ingresos'), total_egresos: sum('total_egresos'),
+    hab: sum('hab_ocupadas'), personas: sum('total_personas'), desayunos: sum('desayunos'),
+    dias: days.length
+  };
+  totals.neto = totals.total_ingresos - totals.total_egresos;
+
+  const expCats = {};
+  days.forEach(d => (d.egresos || []).forEach(e => { expCats[e.categoria] = (expCats[e.categoria] || 0) + e.monto; }));
+
+  const goals = getGoals();
+  const goal = goals[`${year}-${month}`] || 0;
+  const goalPct = goal > 0 ? Math.min(100, (totals.total_ingresos / goal) * 100) : 0;
+  const goalDiff = goal > 0 ? totals.total_ingresos - goal : null;
+  const goalColor = goalPct >= 100 ? 'var(--green)' : goalPct >= 70 ? 'var(--gold)' : 'var(--red)';
+
+  const goalBlock = goal > 0 ? `
+    <div class="card">
+      <div class="card-title">Meta del Mes</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px;">
+        <div><div class="metric-label">Meta</div><div class="metric-value">${gs(goal)}</div></div>
+        <div><div class="metric-label">Alcanzado</div><div class="metric-value green">${gs(totals.total_ingresos)}</div></div>
+        <div><div class="metric-label">Diferencia</div><div class="metric-value ${goalDiff>=0?'green':'red'}">${goalDiff>=0?'+':''}${gs(goalDiff)}</div></div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${goalPct.toFixed(1)}%;background:${goalColor}"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--text-secondary);">
+        <span>${goalPct.toFixed(1)}% alcanzado</span>
+        <span>${goalDiff<0?'Faltan '+gs(Math.abs(goalDiff)):'🎉 ¡Meta superada!'}</span>
+      </div>
+    </div>` : '';
+
+  const depRows = days.map(d => {
+    const neto = (d.total_ingresos||0)-(d.total_egresos||0);
+    const dep = d.status_deposito==='depositado'?'<span class="st-dep">✅</span>':
+                d.status_deposito==='pendiente'?'<span class="st-pend">⏳</span>':'<span class="st-na">—</span>';
+    const [y,m,day] = d.date.split('-');
+    return `<tr>
+      <td>${+day}/${+m}</td>
+      <td>${num(d.credito)}</td><td>${num(d.debito)}</td>
+      <td>${num(d.efectivo)}</td><td>${num(d.transferencia)}</td><td>${num(d.link_gs)}</td>
+      <td class="text-gold fw6">${num(d.total_ingresos)}</td>
+      <td class="text-red">${num(d.total_egresos)}</td>
+      <td class="${neto>=0?'text-green':'text-red'} fw6">${num(neto)}</td>
+      <td>${d.hab_ocupadas||0}</td><td>${d.total_personas||0}</td><td>${d.desayunos||0}</td>
+      <td style="text-align:center">${dep}</td>
+    </tr>`;
+  }).join('');
+
+  const expCatRows = Object.entries(expCats).sort((a,b)=>b[1]-a[1]).map(([c,m]) => 
+    `<tr><td>${c}</td><td class="text-red">${gs(m)}</td><td>${((m/totals.total_egresos)*100).toFixed(1)}%</td></tr>`
+  ).join('');
+
+  v('monthly-content').innerHTML = `<div id="printable-area" style="background:var(--bg);">
+    <div class="card" style="margin-bottom:1.5rem;background:var(--surface);">
+      <div style="font-family:'Playfair Display',serif;font-size:26px;color:var(--gold-text)">${MONTHS[month]} ${year}</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${totals.dias} días registrados — Generado el ${new Date().toLocaleDateString('es-PY')}</div>
+    </div>
+
+    ${goalBlock}
+
+    <div class="metric-grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
+      <div class="metric"><div class="metric-label">Total Ingresos</div><div class="metric-value">${gs(totals.total_ingresos)}</div></div>
+      <div class="metric"><div class="metric-label">Total Egresos</div><div class="metric-value red">${gs(totals.total_egresos)}</div></div>
+      <div class="metric"><div class="metric-label">Resultado Neto</div><div class="metric-value ${totals.neto>=0?'green':'red'}">${gs(totals.neto)}</div></div>
+      <div class="metric"><div class="metric-label">T. Crédito</div><div class="metric-value">${gs(totals.credito)}</div></div>
+      <div class="metric"><div class="metric-label">T. Débito</div><div class="metric-value">${gs(totals.debito)}</div></div>
+      <div class="metric"><div class="metric-label">Efectivo</div><div class="metric-value">${gs(totals.efectivo)}</div></div>
+      <div class="metric"><div class="metric-label">Transferencia</div><div class="metric-value">${gs(totals.transferencia)}</div></div>
+      <div class="metric"><div class="metric-label">Link de Pago</div><div class="metric-value">${gs(totals.link_gs)}</div></div>
+    </div>
+
+    <div class="metric-grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
+      <div class="metric"><div class="metric-label">Noches / Hab.</div><div class="metric-value blue">${num(totals.hab)}</div></div>
+      <div class="metric"><div class="metric-label">Total Personas</div><div class="metric-value blue">${num(totals.personas)}</div></div>
+      <div class="metric"><div class="metric-label">Desayunos</div><div class="metric-value blue">${num(totals.desayunos)}</div></div>
+      <div class="metric"><div class="metric-label">Prom. Ing./Día</div><div class="metric-value">${gs(Math.round(totals.total_ingresos/totals.dias))}</div></div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="card"><div class="card-title">Ingresos vs Egresos por Día</div><div class="chart-wrap"><canvas id="bar-chart"></canvas></div></div>
+      <div class="card"><div class="card-title">Composición de Ingresos</div><div class="chart-wrap" style="height:240px"><canvas id="pie-chart"></canvas></div></div>
+    </div>
+
+    ${totals.total_egresos > 0 ? `
+    <div class="card"><div class="card-title">Egresos por Categoría</div><div class="chart-wrap" style="height:200px"><canvas id="egreso-chart"></canvas></div></div>
+    ` : ''}
+
+    <div class="card">
+      <div class="card-title">Detalle por Día</div>
+      <div class="scroll-x">
+        <table class="month-table">
+          <thead><tr>
+            <th>Fecha</th><th>Crédito</th><th>Débito</th><th>Efectivo</th>
+            <th>Transfer.</th><th>Link</th><th>Ing. Total</th><th>Egresos</th>
+            <th>Neto</th><th>Hab.</th><th>Personas</th><th>Desayunos</th><th>Depósito</th>
+          </tr></thead>
+          <tbody>${depRows}</tbody>
+          <tfoot><tr>
+            <td>TOTAL</td>
+            <td>${num(totals.credito)}</td><td>${num(totals.debito)}</td>
+            <td>${num(totals.efectivo)}</td><td>${num(totals.transferencia)}</td><td>${num(totals.link_gs)}</td>
+            <td>${num(totals.total_ingresos)}</td><td>${num(totals.total_egresos)}</td>
+            <td class="${totals.neto>=0?'text-green':'text-red'}">${num(totals.neto)}</td>
+            <td>${num(totals.hab)}</td><td>${num(totals.personas)}</td><td>${num(totals.desayunos)}</td><td></td>
+          </tr></tfoot>
+        </table>
+      </div>
+    </div>
+
+    ${totals.total_egresos > 0 ? `
+    <div class="card">
+      <div class="card-title">Resumen de Egresos por Categoría</div>
+      <table class="month-table">
+        <thead><tr><th>Categoría</th><th>Monto Total</th><th>% del Total</th></tr></thead>
+        <tbody>${expCatRows}</tbody>
+        <tfoot><tr><td>TOTAL</td><td>${gs(totals.total_egresos)}</td><td>100%</td></tr></tfoot>
+      </table>
+    </div>` : ''}
+  </div>`;
+
+  setTimeout(() => {
+    renderBarChart(days);
+    renderPieChart(totals);
+    if (totals.total_egresos > 0) renderEgresoChart(expCats);
+  }, 80);
+}
+
+const CHART_OPT = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { labels: { color: '#8b949e', font: { size: 11, family: 'DM Sans' }, padding: 10 } } },
+  scales: {
+    x: { ticks: { color: '#8b949e', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+    y: { ticks: { color: '#8b949e', font: { size: 10 }, callback: n => 'Gs.' + num(n) }, grid: { color: 'rgba(255,255,255,0.04)' } }
+  }
+};
+
+function renderBarChart(days) {
+  const ctx = v('bar-chart'); if (!ctx) return;
+  if (barChart) barChart.destroy();
+  barChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: days.map(d => d.day),
+      datasets: [
+        { label: 'Ingresos', data: days.map(d => d.total_ingresos||0), backgroundColor: 'rgba(201,162,39,0.65)', borderColor: '#c9a227', borderWidth: 1, borderRadius: 3 },
+        { label: 'Egresos', data: days.map(d => d.total_egresos||0), backgroundColor: 'rgba(248,81,73,0.5)', borderColor: '#f85149', borderWidth: 1, borderRadius: 3 }
+      ]
+    },
+    options: { ...CHART_OPT, plugins: { ...CHART_OPT.plugins, tooltip: { callbacks: { label: ctx => gs(ctx.raw) } } } }
+  });
+}
+
+function renderPieChart(totals) {
+  const ctx = v('pie-chart'); if (!ctx) return;
+  if (pieChart) pieChart.destroy();
+  const items = [
+    { label: 'T. Crédito', value: totals.credito, color: '#c9a227' },
+    { label: 'T. Débito', value: totals.debito, color: '#79c0ff' },
+    { label: 'Efectivo', value: totals.efectivo, color: '#3fb950' },
+    { label: 'Transferencia', value: totals.transferencia, color: '#a5a6f6' },
+    { label: 'Link de Pago', value: totals.link_gs, color: '#ff7b72' }
+  ].filter(i => i.value > 0);
+  if (!items.length) return;
+  pieChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels: items.map(i=>i.label), datasets: [{ data: items.map(i=>i.value), backgroundColor: items.map(i=>i.color), borderWidth: 2, borderColor: '#1c2128' }] },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '58%',
+      plugins: {
+        legend: { position: 'bottom', labels: { color: '#8b949e', font: { size: 10 }, padding: 8 } },
+        tooltip: { callbacks: { label: ctx => ctx.label + ': ' + gs(ctx.raw) } }
+      }
+    }
+  });
+}
+
+function renderEgresoChart(cats) {
+  const ctx = v('egreso-chart'); if (!ctx) return;
+  if (egresoChart) egresoChart.destroy();
+  const sorted = Object.entries(cats).sort((a,b)=>b[1]-a[1]);
+  const colors = ['#f85149','#c9a227','#79c0ff','#3fb950','#a5a6f6','#ff9500','#30d5c8','#d2a8ff'];
+  egresoChart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels: sorted.map(c=>c[0]), datasets: [{ label: 'Gs.', data: sorted.map(c=>c[1]), backgroundColor: sorted.map((_,i)=>colors[i%colors.length]), borderRadius: 3 }] },
+    options: { ...CHART_OPT, indexAxis: 'y', plugins: { ...CHART_OPT.plugins, legend: { display: false }, tooltip: { callbacks: { label: ctx => gs(ctx.raw) } } } }
+  });
+}
+
+// ==================== EXPORT ====================
+function exportImage() {
+  const area = v('printable-area');
+  if (!area) { toast('No hay datos para exportar', 'error'); return; }
+  const month = parseInt(v('month-select').value);
+  const year = parseInt(v('year-select').value);
+  toast('Generando imagen...');
+  html2canvas(area, { backgroundColor: '#0d1117', scale: 2, useCORS: true, logging: false }).then(canvas => {
+    const a = document.createElement('a');
+    a.download = `Rendicion-${MONTHS[month]}-${year}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+    toast('Imagen exportada: Rendicion-' + MONTHS[month] + '-' + year + '.png');
+  }).catch(e => toast('Error al exportar: ' + e.message, 'error'));
+}
+
+// ==================== GOALS ====================
+function initGoals() {
+  const now = new Date();
+  v('goal-month').value = now.getMonth();
+  v('goal-year').value = now.getFullYear();
+}
+
+function saveGoal() {
+  const month = parseInt(v('goal-month').value);
+  const year = parseInt(v('goal-year').value);
+  const amount = parseFloat(v('goal-amount').value) || 0;
+  if (!amount) { toast('Ingrese un monto válido', 'error'); return; }
+  const g = getGoals();
+  g[`${year}-${month}`] = amount;
+  saveGoals(g);
+  toast('Meta guardada: ' + gs(amount));
+  renderGoals();
+}
+
+function deleteGoal(key) {
+  if (!confirm('¿Eliminar esta meta?')) return;
+  const g = getGoals(); delete g[key]; saveGoals(g);
+  toast('Meta eliminada'); renderGoals();
+}
+
+function renderGoals() {
+  const goals = getGoals();
+  if (!Object.keys(goals).length) {
+    v('goals-content').innerHTML = `<div class="empty-state"><div class="empty-icon">🎯</div><div>No hay metas configuradas aún</div></div>`;
+    return;
+  }
+  const cards = Object.entries(goals).sort((a,b)=>b[0].localeCompare(a[0])).map(([key, goal]) => {
+    const [year, month] = key.split('-').map(Number);
+    const days = getMonthData(year, month);
+    const totalIng = days.reduce((s,d)=>s+(d.total_ingresos||0),0);
+    const totalEg = days.reduce((s,d)=>s+(d.total_egresos||0),0);
+    const diff = totalIng - goal;
+    const pct = Math.min(100, (totalIng/goal)*100);
+    const color = pct>=100?'var(--green)':pct>=70?'var(--gold)':'var(--red)';
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <div style="font-family:'Playfair Display',serif;font-size:20px;color:var(--gold-text)">${MONTHS[month]} ${year}</div>
+        <button class="btn btn-danger btn-sm" onclick="deleteGoal('${key}')">Eliminar</button>
+      </div>
+      <div class="goal-stat-grid">
+        <div><div class="goal-stat-label">Meta</div><div class="goal-stat-value text-gold">${gs(goal)}</div></div>
+        <div><div class="goal-stat-label">Ingresado</div><div class="goal-stat-value text-green">${gs(totalIng)}</div></div>
+        <div><div class="goal-stat-label">Diferencia</div><div class="goal-stat-value ${diff>=0?'text-green':'text-red'}">${diff>=0?'+':''}${gs(diff)}</div></div>
+        <div><div class="goal-stat-label">Egresos</div><div class="goal-stat-value text-red">${gs(totalEg)}</div></div>
+        <div><div class="goal-stat-label">Neto</div><div class="goal-stat-value ${(totalIng-totalEg)>=0?'text-green':'text-red'}">${gs(totalIng-totalEg)}</div></div>
+        <div><div class="goal-stat-label">Días reg.</div><div class="goal-stat-value">${days.length}</div></div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct.toFixed(1)}%;background:${color}"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--text-secondary);">
+        <span>${pct.toFixed(1)}% de la meta alcanzado</span>
+        <span>${diff<0?'Faltan '+gs(Math.abs(diff)):'🎉 Meta superada'}</span>
+      </div>
+    </div>`;
+  }).join('');
+  v('goals-content').innerHTML = `<div class="goals-grid">${cards}</div>`;
+}
+
+// ==================== INIT ====================
+document.addEventListener('DOMContentLoaded', initDaily);
+</script>
+</body>
+</html>
